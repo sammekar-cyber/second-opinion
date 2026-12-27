@@ -2,7 +2,7 @@
 
 A transfer shortlist for your Football Manager 26 club, scored with parameters learned from **real** transfers and then tested against the ability score the game hides.
 
-**Try it without the game:** open the hosted page. It runs on an invented demo world.
+**Try it without the game:** [sammekar-cyber.github.io/second-opinion](https://sammekar-cyber.github.io/second-opinion/). The page runs on an invented demo world.
 
 ![Shortlist](docs/screenshot.png)
 
