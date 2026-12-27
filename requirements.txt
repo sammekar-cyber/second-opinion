@@ -1,0 +1,3 @@
+fmsave>=0.25
+numpy
+pandas>=2.2
