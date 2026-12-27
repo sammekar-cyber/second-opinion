@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Second Opinion: a transfer shortlist for your Football Manager club</title>
+<meta name="description" content="Scores every player in a Football Manager 26 save with parameters learned from real transfers, then finds who would improve your team.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fbfcfa;--ink:#13261d;--soft:#55675d;--line:#d5ddd7;--wash:#eef3ef;--grass:#1c6644;--grass2:#1f6f4a;--chalk:#eaf4ee;--you:#f47230;--him:#257de0;--rand:#8b978f;--good:#0b6b3a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif;line-height:1.08;margin:0;font-weight:600;letter-spacing:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--him);outline-offset:2px}
+.top{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;padding:22px 32px 0;border-bottom:1px solid var(--line)}
+.top h1{font-size:34px;font-weight:700;padding-bottom:14px}
+.tabs{display:flex;gap:22px}.tabs button{background:none;border:0;border-bottom:4px solid transparent;padding:8px 0 12px;cursor:pointer;font-weight:500;color:var(--soft)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--grass)}
+.src{margin-left:auto;padding-bottom:12px;display:flex;gap:12px;align-items:center;color:var(--soft)}
+.btn{background:var(--grass);color:#fff;border:0;border-radius:4px;padding:8px 14px;cursor:pointer;font-weight:500}.btn.plain{background:none;color:var(--grass);border:1px solid var(--grass)}
+.note{background:var(--wash);padding:10px 32px;color:var(--soft)}.note b{color:var(--ink);font-weight:600}
+main{padding:26px 32px 60px;max-width:1500px;margin:0 auto}
+.split{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:36px;align-items:start}
+.club{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}.club label{color:var(--soft)}
+.club input{font:600 26px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;border:0;border-bottom:2px solid var(--ink);background:none;padding:4px 0;width:100%;border-radius:0}
+.pitch{position:relative;aspect-ratio:68/92;background:repeating-linear-gradient(0deg,var(--grass) 0 12.5%,var(--grass2) 12.5% 25%);border-radius:3px;color:var(--chalk);overflow:hidden}
+.pitch svg{position:absolute;inset:0;width:100%;height:100%}.pitch svg *{fill:none;stroke:var(--chalk);stroke-opacity:.26;stroke-width:.45}
+.man{position:absolute;transform:translate(-50%,-50%);width:33%;background:none;border:0;color:inherit;cursor:pointer;text-align:center;padding:4px 2px;border-radius:4px}
+.man i{display:block;width:34px;height:34px;margin:0 auto 3px;border-radius:50%;background:var(--chalk);color:var(--grass);font:600 16px/34px "Barlow Condensed","Arial Narrow",sans-serif}
+.man span{display:block;font-weight:500;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.man small{font-size:13px;opacity:.88}
+.man.weak i{background:var(--you);color:#2b0f00}.man[aria-pressed=true]{background:rgba(255,255,255,.16)}.pitch :focus-visible{outline-color:#fff}
+.lead{margin:14px 0 0}.lead b{font-weight:600}
+.bar{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}.bar label{display:flex;flex-direction:column;gap:3px;color:var(--soft);font-size:15px}
+.bar select,.bar input[type=number]{border:1px solid #9fafa5;border-radius:4px;background:#fff;padding:6px 8px;color:var(--ink);min-width:86px}
+.bar .chk{flex-direction:row;align-items:center;gap:7px;padding-bottom:8px}.chk input{width:17px;height:17px;accent-color:var(--grass)}
+.list h2{font-size:28px;margin-bottom:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th{font-weight:500;color:var(--soft);text-align:left;padding:6px 10px 6px 0;border-bottom:2px solid var(--ink);vertical-align:bottom;font-size:15px;line-height:1.25}th.n:nth-child(6){max-width:92px}td:first-child{white-space:normal;min-width:150px}
+td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}td.n,th.n{text-align:right}
+tbody tr.row{cursor:pointer}tbody tr.row:hover,tr.open{background:var(--wash)}
+.who{background:none;border:0;padding:0;text-align:left;cursor:pointer;display:block}.who b{font-weight:600;display:block;line-height:1.25}.who span{color:var(--soft);font-size:15px}
+.idx{display:flex;align-items:center;gap:8px;justify-content:flex-end}.idx i{display:block;height:8px;background:var(--him);border-radius:0 4px 4px 0}
+.up{color:var(--good);font-weight:600}
+.detail td{white-space:normal;padding:18px 0 24px;background:var(--wash)}.dgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px;padding:0 18px}.detail h3{font-size:23px;margin-bottom:8px}.detail p{margin:0 0 10px;max-width:60ch}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 8px;font-size:15px}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+svg text{font:400 14px Barlow,"Segoe UI",sans-serif;fill:var(--ink)}svg .mut{fill:var(--soft)}
+.text{max-width:70ch}.text h2{font-size:30px;margin:0 0 10px}.text h3{font-size:22px;margin:28px 0 6px}.text p,.text li{margin:0 0 10px}.text ol{padding-left:22px}
+.proof{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:44px;align-items:start}
+.empty{padding:26px 0;max-width:56ch}code{background:var(--wash);padding:1px 6px;border-radius:3px;font-size:.93em}pre{background:var(--ink);color:var(--chalk);padding:14px 16px;border-radius:4px;overflow:auto}pre code{background:none;padding:0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;padding:7px 10px;border-radius:4px;font-size:15px;line-height:1.35;opacity:0;z-index:9;max-width:260px}#tip b{font-weight:600}
+dialog{border:0;border-radius:6px;padding:26px 28px;max-width:620px;width:calc(100% - 32px);color:var(--ink)}dialog::backdrop{background:rgba(19,38,29,.55)}dialog h2{font-size:28px;margin-bottom:10px}
+.saves{list-style:none;padding:0;margin:12px 0;max-height:300px;overflow:auto;border-top:1px solid var(--line)}.saves button{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;cursor:pointer}.saves button:hover{background:var(--wash)}.saves span{color:var(--soft);float:right}
+[hidden]{display:none!important}
+@media(max-width:980px){.split,.proof,.dgrid{grid-template-columns:minmax(0,1fr)}.top,main,.note{padding-left:18px;padding-right:18px}.pitch{max-width:430px}.src{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Second Opinion</h1>
+<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" data-t="list" aria-selected="true">Shortlist</button><button role="tab" data-t="proof" aria-selected="false">Does it work?</button><button role="tab" data-t="how" aria-selected="false">How it works</button></nav>
+<div class="src"><span id="when"></span><button class="btn" id="open" hidden>Open a save</button></div></header>
+<div class="note" id="note" hidden></div>
+<main>
+<section id="list" class="split">
+<div><div class="club"><label for="club">Your club</label><input id="club" list="clubs" autocomplete="off" spellcheck="false"><datalist id="clubs"></datalist></div>
+<div class="pitch" id="pitch"></div><p class="lead" id="lead"></p></div>
+<div class="list"><h2 id="title"></h2>
+<div class="bar"><label>Position<select id="fpos"><option value="">All</option></select></label><label>Oldest age<input id="fage" type="number" min="15" max="45" value="26"></label><label>Highest value, millions<input id="fval" type="number" min="0" step="1" placeholder="Any"></label>
+<label class="chk"><input id="fweak" type="checkbox" checked>Weaker leagues only</label><label class="chk"><input id="fca" type="checkbox">Show hidden ability (spoiler)</label><button class="btn plain" id="csv" style="margin-bottom:2px">Download CSV</button></div>
+<div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div><p id="more"></p></div>
+</section>
+<section id="proof" hidden></section>
+<section id="how" hidden class="text"></section>
+</main>
+<div id="tip" role="status"></div>
+<dialog id="dlg"><h2>Open a save</h2><p id="dmsg">Pick a Football Manager 26 career. It is only read, never changed, and nothing leaves this computer.</p><ul class="saves" id="saves"></ul><button class="btn plain" id="dclose">Close</button></dialog>
+<script>
+const $=q=>document.querySelector(q),el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a))x=='class'?e.className=v:x.startsWith('on')?e[x]=v:e.setAttribute(x,v);e.append(...k);return e},NS='http://www.w3.org/2000/svg',sv=(t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);if(txt!=null)e.textContent=txt;return e};
+const POS={CB:'Centre-back',FB:'Full-back',CM:'Central midfielder',AM:'Attacking midfielder',W:'Winger',ST:'Striker'},PL={CB:'centre-backs',FB:'full-backs',CM:'central midfielders',AM:'attacking midfielders',W:'wingers',ST:'strikers'};
+const CH={chance_creation:'Chance creation',ball_winning:'Ball winning',duels:'Tackle success',aerial:'Aerial',finishing:'Finishing',ball_carrying:'Ball carrying',progression:'Forward passing',defending:'Defending',security:'Keeping the ball',crossing:'Crossing',rating:'Match rating',discipline:'Discipline'};
+const SPOT={CB:[[32,79],[68,79]],FB:[[17,66],[83,66]],CM:[[32,52],[68,52]],AM:[[50,35]],W:[[18,24],[82,24]],ST:[[50,12]]};
+let D,P,S={club:'',pos:'',shown:25,open:null},T={};
+const mil=v=>v==null?'Not for sale':v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'m':Math.max(1,Math.round(v/1e3))+'k',sg=x=>(x>=0?'+':'\u2212')+Math.abs(x).toFixed(2);
+const tip=(ev,...k)=>{const t=$('#tip');t.replaceChildren(...k);t.style.opacity=1;const r=t.getBoundingClientRect();t.style.left=Math.min(innerWidth-r.width-8,ev.clientX+14)+'px';t.style.top=Math.max(8,ev.clientY-r.height-10)+'px'},untip=()=>$('#tip').style.opacity=0;
+// average rank as a share, ties averaged (same as the Python side)
+const pct=a=>{const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=Array(a.length);for(let i=0;i<o.length;){let j=i;while(j<o.length&&o[j][0]===o[i][0])j++;for(let k=i;k<j;k++)r[o[k][1]]=(i+j+1)/2/a.length;i=j}return r};
+function team(c){const k=P.filter(p=>p.club==c).sort((a,b)=>b.weight-a.weight),xi={},weak={};for(const[p,n]of D.lineup){xi[p]=k.filter(x=>x.pos==p).slice(0,n);if(xi[p].length)weak[p]=xi[p].reduce((a,b)=>a.level<=b.level?a:b)}return{xi,weak}}
+function shortlist(c){const g=D.clubs[c],t=T=team(c),my=D.leagues[g.league]?.strength??0,anyL=!$('#fweak').checked;
+let a=P.filter(p=>p.club!=c&&p.loan!=c&&p.index>=D.cut&&p.level>=g.level&&(anyL||D.leagues[p.league].strength<my));
+a=a.map(p=>({...p,need:p.level-(t.weak[p.pos]?.level??g.level)}));const x=pct(a.map(p=>p.raw)),y=pct(a.map(p=>p.need));a.forEach((p,i)=>p.score=(x[i]+y[i])/2);return a.sort((p,q)=>q.score-p.score||q.level-p.level)}
+function pitch(){const b=$('#pitch');b.replaceChildren();const s=sv('svg',{viewBox:'0 0 68 92','aria-hidden':'true'});[['rect',{x:2,y:2,width:64,height:88}],['line',{x1:2,y1:46,x2:66,y2:46}],['circle',{cx:34,cy:46,r:9}],['rect',{x:15,y:2,width:38,height:14}],['rect',{x:15,y:76,width:38,height:14}],['rect',{x:25,y:2,width:18,height:5}],['rect',{x:25,y:85,width:18,height:5}]].forEach(([t,a])=>s.append(sv(t,a)));b.append(s);
+const all=Object.values(T.weak);const w=all.length?all.reduce((a,c)=>a.level<=c.level?a:c):null;
+for(const[p]of D.lineup)T.xi[p].forEach((m,i)=>{const[x,y]=SPOT[p][i],e=el('button',{class:'man'+(m===w?' weak':''),'aria-pressed':String(S.pos==p),title:`Show ${PL[p]}`,onclick:()=>{S.pos=S.pos==p?'':p;$('#fpos').value=S.pos;S.shown=25;S.open=null;draw()}},el('i',{},p),el('span',{},m.name),el('small',{},'Level '+m.level.toFixed(2)));e.style.left=x+'%';e.style.top=y+'%';b.append(e)});
+const L=$('#lead');L.replaceChildren();if(w)L.append(el('b',{},`${w.name} is your weakest starter`),`, at level ${w.level.toFixed(2)}. Level puts every league on one scale, so it is comparable across the list. Select a player to see only his position.`)}
+function rows(a){const ca=$('#fca').checked,h=['Player','Position','Age','League','Index','Against your starter','Value','Contract ends'];if(ca)h.push('Ability','Potential');$('#th').replaceChildren(el('tr',{},...h.map((x,i)=>el('th',{class:[2,4,5,6,8,9].includes(i)?'n':'',scope:'col'},x))));
+const B=$('#tb');B.replaceChildren();for(const p of a.slice(0,S.shown)){const bar=el('i');bar.style.width=Math.round((p.index-.9)*400+4)+'px';const toggle=()=>{S.open=S.open==p.id?null:p.id;draw()};
+const w=el('button',{class:'who','aria-expanded':String(S.open==p.id)},el('b',{},p.name),el('span',{},p.club+(p.loan?`, on loan from ${p.loan}`:'')));
+const c=[el('td',{},w),el('td',{},POS[p.pos]),el('td',{class:'n'},String(p.age)),el('td',{},D.leagues[p.league].name),el('td',{class:'n'},el('div',{class:'idx'},bar,p.index.toFixed(2))),el('td',{class:'n'+(p.need>=0?' up':'')},sg(p.need)),el('td',{class:'n'},mil(p.value)),el('td',{},p.contract?p.contract.slice(0,7):'')];if(ca)c.push(el('td',{class:'n'},String(p.ca??'')),el('td',{class:'n'},String(p.pa??'')));
+B.append(el('tr',{class:'row'+(S.open==p.id?' open':''),onclick:toggle},...c));if(S.open==p.id)B.append(detail(p,c.length))}
+if(!a.length)B.append(el('tr',{},el('td',{colspan:h.length},el('div',{class:'empty'},'Nobody fits these filters. Raise the age or value limit, or include stronger leagues.'))))}
+function detail(p,span){const m=T.weak[p.pos],row=el('tr',{class:'detail'}),W=560,H=26,x=v=>170+v*(W-190),s=sv('svg',{viewBox:`0 0 ${W} ${CHN().length*H+30}`,width:'100%',role:'img','aria-label':`${p.name} against ${m?.name??'league average'} on twelve characteristics`});
+[0,.5,1].forEach(v=>{s.append(sv('line',{x1:x(v),x2:x(v),y1:4,y2:CHN().length*H+4,stroke:'#c9d3cc','stroke-width':1}),sv('text',{x:x(v),y:CHN().length*H+22,'text-anchor':v==0?'start':v==1?'end':'middle',class:'mut'},v==0?'Lowest':v==1?'Highest':'Middle of his league'))});
+CHN().forEach((c,i)=>{const y=i*H+17,a=p.chars[i],b=m?.chars[i];s.append(sv('text',{x:0,y:y+5},CH[c]));if(b!=null)s.append(sv('line',{x1:x(a),x2:x(b),y1:y,y2:y,stroke:'#9fafa5','stroke-width':2}),sv('circle',{cx:x(b),cy:y,r:6,fill:'#f47230',stroke:'#eef3ef','stroke-width':2}));s.append(sv('circle',{cx:x(a),cy:y,r:6,fill:'#257de0',stroke:'#eef3ef','stroke-width':2}));const hit=sv('rect',{x:0,y:y-H/2,width:W,height:H,fill:'transparent'});hit.onpointermove=e=>tip(e,el('b',{},Math.round(a*100)+(b!=null?` against ${Math.round(b*100)}`:'')),el('br'),CH[c]+(b!=null?`, ${p.name} against ${m.name}`:''));hit.onpointerleave=untip;s.append(hit)});
+const top=CHN().map((c,i)=>[c,p.chars[i]]).sort((a,b)=>b[1]-a[1]),lo=top.at(-1);const k=el('div',{class:'key'},el('span',{},dot('#257de0'),p.name));if(m)k.append(el('span',{},dot('#f47230'),`${m.name}, your starter`));
+row.append(el('td',{colspan:span},el('div',{class:'dgrid'},el('div',{},k,s),el('div',{},el('h3',{},`Why ${p.name}`),el('p',{},`Best at ${CH[top[0][0]].toLowerCase()} and ${CH[top[1][0]].toLowerCase()}, measured against other ${PL[p.pos]} in ${D.leagues[p.league].name}. His lowest mark is ${CH[lo[0]].toLowerCase()}.`),el('p',{},`He outperforms ${top99(p.dominance)} of them, and his style is closer to the players bought by the clubs this index learned from than ${top99(p.style)} of them.`),el('p',{},m?`Moved to one scale, he stands ${Math.abs(p.need).toFixed(2)} ${p.need>=0?'above':'below'} ${m.name}. Moving up a league costs him 43% of his edge in this sum, because that is what real transfers show.`:''),el('p',{},`${p.minutes.toLocaleString('en')} minutes this season. Early in a season, last year\u2019s numbers are mixed in.`)))));return row}
+const top99=v=>v>=.995?'more than 99%':Math.round(v*100)+'%',CHN=()=>D.chars,dot=c=>{const i=el('i');i.style.background=c;return i};
+function draw(){const g=D.clubs[S.club];let a=shortlist(S.club);const n=a.length,age=+$('#fage').value||99,val=$('#fval').value===''?null:+$('#fval').value*1e6;a=a.filter(p=>(!S.pos||p.pos==S.pos)&&p.age<=age&&(val==null||(p.value!=null&&p.value<=val)));S.now=a;pitch();$('#title').textContent=a.length?`${a.length} ${S.pos?PL[S.pos]:'players'} worth a look`:'No match';rows(a);
+const M=$('#more');M.replaceChildren();if(a.length>S.shown)M.append(el('button',{class:'btn plain',onclick:()=>{S.shown+=25;draw()}},'Show 25 more'))}
+function use(d){D=d;const q=d.players;P=q.id.map((_,i)=>Object.fromEntries(Object.keys(q).map(k=>[k,q[k][i]])));const n=Object.keys(d.clubs).sort();$('#clubs').replaceChildren(...n.map(c=>el('option',{value:c})));S={club:d.clubs[d.managed[0]]?d.managed[0]:n[0],pos:'',shown:25,open:null};$('#club').value=S.club;$('#fpos').value='';$('#when').textContent=d.demo?'':'In-game date '+d.date;
+const N=$('#note');N.hidden=!d.demo;if(d.demo)N.replaceChildren(el('b',{},'Demo data. '),'Every player, club and league here is invented, so the page works without the game. To use your own career, run the app on your computer: see How it works.');draw()}
+$('#club').onchange=e=>{const v=e.target.value.trim().toLowerCase(),n=Object.keys(D.clubs),c=n.find(x=>x.toLowerCase()==v)||n.find(x=>x.toLowerCase().includes(v));if(v&&c){S={club:c,pos:'',shown:25,open:null};$('#fpos').value=''}e.target.value=S.club;draw()};$('#club').onfocus=e=>e.target.select();
+Object.entries(POS).forEach(([k,v])=>$('#fpos').append(el('option',{value:k},v)));$('#fpos').onchange=e=>{S.pos=e.target.value;S.shown=25;S.open=null;draw()};['#fage','#fval'].forEach(q=>$(q).oninput=()=>{S.shown=25;draw()});['#fweak','#fca'].forEach(q=>$(q).onchange=()=>draw());
+$('#csv').onclick=()=>{const c=['name','pos','age','club','league','index','need','level','value','contract','loan'],q=v=>v==null?'':/[",\n]/.test(v)?`"${String(v).replaceAll('"','""')}"`:v,b=new Blob(['\ufeff'+[c.join(),...S.now.map(p=>c.map(k=>q(k=='league'?D.leagues[p.league].name:typeof p[k]=='number'&&k!='value'&&k!='age'?p[k].toFixed(3):p[k])).join())].join('\n')],{type:'text/csv'}),a=el('a',{href:URL.createObjectURL(b),download:'shortlist.csv'});a.click()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x==b));['list','proof','how'].forEach(i=>$('#'+i).hidden=i!=b.dataset.t);untip()});
+// --- evidence
+function proof(V){const R=V.filter(v=>v.hit_index!=null).sort((a,b)=>b.hit_index-a.hit_index),av=k=>R.reduce((s,v)=>s+v[k],0)/R.length,A=k=>V.reduce((s,v)=>s+(v[k]??0),0)/V.filter(v=>v[k]!=null).length,pc=v=>Math.round(v*100)+'%',C={hit_random:['#8b978f','Any eligible player'],hit_rating:['#f47230','Match rating alone'],hit_index:['#257de0','This index']};
+const W=720,H=38,x=v=>190+v*(W-215),all=[...R,{club_league:'Average',avg:1,hit_index:av('hit_index'),hit_rating:av('hit_rating'),hit_random:av('hit_random')}],s=sv('svg',{viewBox:`0 0 ${W} ${all.length*H+46}`,width:'100%',role:'img','aria-label':'Share of shortlisted players at least as good as the club\u2019s weakest starter, eight saves'});
+[0,.25,.5,.75,1].forEach(v=>s.append(sv('line',{x1:x(v),x2:x(v),y1:6,y2:all.length*H+12,stroke:'#d5ddd7'}),sv('text',{x:x(v),y:all.length*H+32,'text-anchor':'middle',class:'mut'},pc(v))));
+all.forEach((r,i)=>{const y=i*H+24+(r.avg?8:0),t=sv('text',{x:0,y:y+5},r.avg?'Average of '+R.length:`${r.club_league}, ${r.date.slice(0,4)}`);if(r.avg){t.style.fontWeight=600;s.append(sv('line',{x1:0,x2:W,y1:y-22,y2:y-22,stroke:'#13261d'}))}s.append(t);const vs=Object.keys(C).map(k=>r[k]);s.append(sv('line',{x1:x(Math.min(...vs)),x2:x(Math.max(...vs)),y1:y,y2:y,stroke:'#b9c5bd','stroke-width':2}));for(const k in C)s.append(sv('circle',{cx:x(r[k]),cy:y,r:k=='hit_index'?7:6,fill:C[k][0],stroke:'#fbfcfa','stroke-width':2}));
+if(r.avg)s.append(sv('text',{x:x(r.hit_index)+14,y:y+5},pc(r.hit_index)),sv('text',{x:x(r.hit_random)-12,y:y+5,'text-anchor':'end'},pc(r.hit_random)));const h=sv('rect',{x:0,y:y-H/2,width:W,height:H,fill:'transparent'});h.onpointermove=e=>tip(e,...Object.keys(C).reverse().flatMap(k=>[el('b',{},pc(r[k])),' '+C[k][1],el('br')]));h.onpointerleave=untip;s.append(h)});
+const tb=el('table',{},el('thead',{},el('tr',{},...['Save','This index','Match rating','Anyone','Edge, top 10%','Two years later'].map((h,i)=>el('th',{class:i?'n':'',scope:'col'},h)))),el('tbody',{},...V.map(v=>el('tr',{},el('td',{},`${v.club_league}, ${v.date.slice(0,4)}`),...[pc(v.hit_index),pc(v.hit_rating),pc(v.hit_random),'+'+v.edge_index,v.later==null?'':'+'+v.later].map(q=>el('td',{class:'n'},q))))));
+const d=el('details',{},el('summary',{},'See the numbers'),el('div',{class:'scroll'},tb));$('#proof').className='proof';$('#proof').append(el('div',{},el('h2',{style:'font-size:30px;margin-bottom:6px'},`Half the shortlist could start, against ${pc(av('hit_random'))} of eligible players`),el('p',{style:'max-width:66ch;margin:0 0 14px'},'Share of a 25-man shortlist, aged 26 or under and from weaker leagues, whose hidden ability is at least that of the club\u2019s weakest starter in the same position. Each row is a different career.'),el('div',{class:'key'},...Object.keys(C).reverse().map(k=>el('span',{},dot(C[k][0]),C[k][1]))),s,d),
+el('div',{class:'text'},el('h3',{style:'margin-top:0'},'The game hides the answer'),el('p',{},'Football Manager gives every player an ability score from 1 to 200 that managers never see. The index does not use it. That makes it a fair exam: real football has no answer sheet like this.'),el('h3',{},'What held up'),el('p',{},`Inside a league, the top 10% of the index average ${A('edge_index').toFixed(1)} ability points more than others in their league and position. Players it would have picked two seasons earlier are still ${A('later').toFixed(1)} points ahead.`),el('h3',{},'What did not'),el('p',{},`The game\u2019s own average match rating does just as well at finding ability: ${pc(av('hit_rating'))} against ${pc(av('hit_index'))}, and it fits slightly better inside a league. The index was built for a different job. It looks for a style of player that a few clubs have bought well, and explains why each name is there.`),el('p',{},`Results also swing from club to club. The worst case is ${pc(Math.min(...R.map(r=>r.hit_index)))}, no better than picking at random there.`)))}
+$('#how').innerHTML=`<h2>Real transfers set the rules, your save supplies the players</h2>
+<p>The parameters come from a separate model of real football: 48 leagues, seasons from 2015 on, and the signings of three clubs known for buying well, Brighton, Union Saint-Gilloise and Castell\u00f3n. They are fixed. Nothing is fitted on the save.</p>
+<ol><li><b>Rank.</b> 23 statistics are ranked inside each league, season and position, then combined into 12 characteristics such as ball winning or finishing.</li>
+<li><b>Measure performance.</b> Each position weighs the characteristics differently. The result says how far a player stands above his league.</li>
+<li><b>Compare style.</b> The profile is compared with the players those clubs signed. Index = 30% performance + 70% style.</li>
+<li><b>Put leagues on one scale.</b> Players who changed leagues show how strong each one is. They also show that 57% of a player\u2019s edge survives the move, so a star in a weak league is marked down.</li>
+<li><b>Match your team.</b> The shortlist keeps the top 10% of each group, drops anyone below your squad level, and ranks the rest by index and by how much they improve on your weakest starter.</li></ol>
+<h3>Use it on your own career</h3>
+<p>You need Python 3.12 or newer and a Football Manager 26 save with at least one finished season. Two or three seasons work better.</p>
+<pre><code>pip install -r requirements.txt
+python app.py</code></pre>
+<p>The page opens in your browser and lists your saves. Reading one takes about half a minute. The save is never changed or uploaded.</p>
+<h3>Limits</h3>
+<ul><li>Goalkeepers are left out: the parameters for them were not reliable enough.</li><li>Leagues the game simulates only in outline have no passing or duel data, so they are dropped.</li><li>The save has no ground-duel count, so tackle success stands in for it. Progression counts forward passes only.</li><li>Values are the game\u2019s own estimates, in its base currency.</li></ul>
+<p>This is a fan project. It is not connected to Sports Interactive or SEGA.</p>`;
+const get=async(u,o)=>{const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw Error(j.error||'The save could not be read.');return j};
+async function pick(){const L=$('#saves');$('#dlg').showModal();L.replaceChildren();const s=await get('api/saves');if(!s.length)L.append(el('li',{},'No saves found. Put the save path after the command: python app.py "path/to/career.fm"'));
+s.forEach((f,i)=>L.append(el('li',{},el('button',{onclick:async()=>{L.hidden=true;$('#dmsg').textContent=`Reading ${f.name}. This takes about half a minute.`;try{use(await get('api/load?i='+i));$('#dlg').close()}catch(e){$('#dmsg').textContent=e.message}L.hidden=false}},f.name,el('span',{},f.date)))))}
+$('#dclose').onclick=()=>$('#dlg').close();$('#open').onclick=()=>{$('#dmsg').textContent='Pick a Football Manager 26 career. It is only read, never changed, and nothing leaves this computer.';pick()};
+(async()=>{fetch('validation.json').then(r=>r.json()).then(proof);let local=false;try{const r=await fetch('api/saves');local=r.ok&&(r.headers.get('content-type')||'').includes('json')}catch{}use(await get('demo.json'));if(local){$('#open').hidden=false;pick()}})();
+</script>
+</body></html>
